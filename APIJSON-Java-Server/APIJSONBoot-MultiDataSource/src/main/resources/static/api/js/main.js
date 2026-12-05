@@ -3801,7 +3801,7 @@ https://github.com/APIJSON/APIJSON/issues
 
         }
       },
-      importCharlesSession: function (file, isNew) {
+      importCharlesSession: function (file, suffix) {
         var self = this
         var load
         if (file && typeof file.arrayBuffer === 'function') {
@@ -3821,7 +3821,13 @@ https://github.com/APIJSON/APIJSON/issues
         load.then(function (buf) {
           var account = self.getCurrentAccount() || {}
           var projectHost = self.projectHost || {}
-          var fun = isNew ? charlesNewSessionToDocuments : charlesSessionToDocuments;
+          var fun = { 
+            ".chls" : charlesZSessionToDocuments, 
+            ".chlz" : charlesNewSessionToDocuments, 
+            ".chlsj" : charlesJsonSessionToDocuments,
+            ".har" : harSessionToDocuments
+          }[suffix || ".chls"];
+
           var pack = fun(buf, {
             userId: (self.User || {}).id || 0,
             project: projectHost.project || 'APIJSON',
@@ -8312,10 +8318,17 @@ https://github.com/APIJSON/APIJSON/issues
           const reader = new FileReader();
           reader.onload = (evt) => {
             var fileName = file.name || '';
-            if (fileName.endsWith(".chls") || fileName.endsWith(".chlsj")) {
-              App.importCharlesSession(file, false);
+            if (fileName.endsWith(".chls")) {
+              App.importCharlesSession(file, ".chls");
             } else if (fileName.endsWith(".chlz")) {
-              App.importCharlesSession(file, true);
+              App.importCharlesSession(file, ".chlz");
+            } else if (fileName.endsWith(".chlsj")) {
+              App.importCharlesSession(file, ".chlsj");
+            } else if (fileName.endsWith(".har")) {
+              App.importCharlesSession(file, ".har");
+            } else {
+              alert('不支持的文件格式：' + fileName + '，请选择 .chls、.chlz、.chlsj 或 .har 文件！');
+              return;
             }
           };
           reader.readAsDataURL(file);

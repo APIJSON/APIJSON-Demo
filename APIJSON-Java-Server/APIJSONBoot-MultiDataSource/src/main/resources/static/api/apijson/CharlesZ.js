@@ -12,7 +12,7 @@
  * 也兼容 .chlsj（未压缩的 JSON 数组，Body 内联在 JSON 里）。
  *
  * 不依赖 JSZip / pako，内置 ZIP 读取 + inflate，因此和 Charles.js 一样是同步调用，不引入全局变量以外的冲突：
- * 所有辅助函数都在闭包内，仅暴露 parseCharlesNewSession / charlesNewSessionToDocuments。
+ * 所有辅助函数都在闭包内，仅暴露 parseCharlesNewSession / charlesZSessionToDocuments。
  */
 (function (global) {
   var CHARLES_NEW_SESSION_FILE = 'Charles_apijson_session.chlz'
@@ -361,20 +361,124 @@
     return ''
   }
 
-  /** 按 Content-Encoding / 魔数解压 body 字节，解不了就原样返回 */
+  function looksLikeText(bytes) {
+    var n = Math.min(bytes.length, 256)
+    for (var i = 0; i < n; i++) {
+      var b = bytes[i]
+      if (b < 0x20 && b !== 0x09 && b !== 0x0A && b !== 0x0D) {
+        return false
+      }
+    }
+    return true
+  }
+
+  function isGzip(bytes) {
+    return bytes.length >= 18 && bytes[0] === 0x1f && bytes[1] === 0x8b && bytes[2] === 8
+  }
+
+  /**
+   * 按 Content-Encoding 还原 body 字节，支持 gzip / deflate（可多层）。
+   * 已经是明文（Header 仍写着压缩）时原样返回；br 等无法解压且不是明文时返回 null，避免把二进制当文本存进去。
+   */
   function decodeContentEncoding(bytes, encoding) {
-    encoding = String(encoding || '').toLowerCase()
-    try {
-      if (bytes.length > 2 && bytes[0] === 0x1f && bytes[1] === 0x8b) {
-        return gunzip(bytes)
+    var encodings = String(encoding || '').toLowerCase().split(',')
+    for (var i = encodings.length - 1; i >= 0; i--) {
+      var enc = encodings[i].trim()
+      if (!enc || enc === 'identity') {
+        continue
       }
-      if (encoding.indexOf('deflate') >= 0) {
-        return zlibInflate(bytes)
+      try {
+        if (enc === 'gzip' || enc === 'x-gzip') {
+          if (isGzip(bytes)) {
+            bytes = gunzip(bytes)
+          }
+        } else if (enc === 'deflate') {
+          try {
+            bytes = zlibInflate(bytes)
+          } catch (e) {
+            if (!looksLikeText(bytes)) {
+              throw e
+            }
+          }
+        } else if (!looksLikeText(bytes)) {
+          return null
+        }
+      } catch (e) {
+        return null
       }
-    } catch (e) {
-      // 解压失败时保留原始字节
+    }
+    if (isGzip(bytes)) {
+      try {
+        bytes = gunzip(bytes)
+      } catch (e) { }
     }
     return bytes
+  }
+
+  function charsetOf(headers) {
+    var m = /charset\s*=\s*["']?([\w\-:.]+)/i.exec(getHeader(headers || [], 'content-type'))
+    return m ? m[1].toLowerCase() : ''
+  }
+
+  /** 字节转文本：UTF-16 BOM → 合法 UTF-8 → Header 声明的 charset → GB18030 → 宽松 UTF-8 */
+  function bytesToText(bytes, charset) {
+    if (typeof TextDecoder === 'undefined') {
+      return decodeUtf8(bytes)
+    }
+    if (bytes.length >= 2 && bytes[0] === 0xFF && bytes[1] === 0xFE) {
+      return new TextDecoder('utf-16le').decode(bytes)
+    }
+    if (bytes.length >= 2 && bytes[0] === 0xFE && bytes[1] === 0xFF) {
+      return new TextDecoder('utf-16be').decode(bytes)
+    }
+    try {
+      return new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+    } catch (e) { }
+    var candidates = []
+    if (charset && charset !== 'utf-8' && charset !== 'utf8') {
+      candidates.push(charset)
+    }
+    candidates.push('gb18030')
+    for (var i = 0; i < candidates.length; i++) {
+      try {
+        return new TextDecoder(candidates[i]).decode(bytes)
+      } catch (e) { }
+    }
+    return new TextDecoder('utf-8').decode(bytes)
+  }
+
+  // Windows-1252 在 0x80-0x9F 的字符 → 原字节
+  var CP1252_REVERSE = {
+    0x20AC: 0x80, 0x201A: 0x82, 0x0192: 0x83, 0x201E: 0x84, 0x2026: 0x85, 0x2020: 0x86, 0x2021: 0x87,
+    0x02C6: 0x88, 0x2030: 0x89, 0x0160: 0x8A, 0x2039: 0x8B, 0x0152: 0x8C, 0x017D: 0x8E, 0x2018: 0x91,
+    0x2019: 0x92, 0x201C: 0x93, 0x201D: 0x94, 0x2022: 0x95, 0x2013: 0x96, 0x2014: 0x97, 0x02DC: 0x98,
+    0x2122: 0x99, 0x0161: 0x9A, 0x203A: 0x9B, 0x0153: 0x9C, 0x017E: 0x9E, 0x0178: 0x9F
+  }
+
+  /**
+   * Charles 导出 JSON 时，没声明 charset 的响应（如 application/json）会按 Latin-1 解码，UTF-8 中文变成 "æ bug è¯·å…"。
+   * 把每个字符还原成原字节，若恰好是一段合法 UTF-8 就换回正确文本；不是就原样返回（真正的 Latin-1 文本不受影响）。
+   */
+  function fixLatin1Mojibake(text) {
+    if (typeof text !== 'string' || typeof TextDecoder === 'undefined' || !/[\u0080-\u00FF]/.test(text)) {
+      return text
+    }
+    var bytes = new Uint8Array(text.length)
+    for (var i = 0; i < text.length; i++) {
+      var c = text.charCodeAt(i)
+      if (c > 0xFF) {
+        c = CP1252_REVERSE[c]
+        if (c == null) {
+          return text
+        }
+      }
+      bytes[i] = c
+    }
+    try {
+      return new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+    } catch (e) {
+      return text
+    }
   }
 
   // ---------------------------------------------------------------- .chlz / .chlsj → calls
@@ -400,7 +504,7 @@
     for (var i = 0; i < list.length; i++) {
       pairs.push({
         name: list[i].name == null ? '' : String(list[i].name),
-        value: list[i].value == null ? '' : String(list[i].value)
+        value: list[i].value == null ? '' : fixLatin1Mojibake(String(list[i].value))
       })
     }
     return pairs
@@ -433,23 +537,27 @@
       }
     }
     if (bytes != null) {
-      return decodeUtf8(bytes)
+      return bytesToText(bytes, charsetOf(headers))
     }
 
     // 内联 body（.chlsj 或元数据内嵌）：decoded > text > encoded(base64)
     if (typeof body === 'string') {
-      return body
+      return fixLatin1Mojibake(body)
     }
     if (body && typeof body === 'object') {
       if (typeof body.decoded === 'string') {
-        return body.decoded
+        return fixLatin1Mojibake(body.decoded)
       }
       if (typeof body.text === 'string') {
-        return body.text
+        return fixLatin1Mojibake(body.text)
       }
       if (typeof body.encoded === 'string') {
         var raw = body.encoding === 'base64' || body.base64 ? base64ToBytes(body.encoded) : null
-        return raw ? decodeUtf8(decodeContentEncoding(raw, encoding)) : body.encoded
+        if (raw == null) {
+          return fixLatin1Mojibake(body.encoded)
+        }
+        var plain = decodeContentEncoding(raw, encoding)
+        return plain == null ? '' : bytesToText(plain, charsetOf(headers) || String(body.charset || '').toLowerCase())
       }
     }
     return ''
@@ -682,7 +790,7 @@
    * 按 start 时间升序提取接口，生成 Document + TestRecord。
    * response 不在 Document 表里，放在关联的 TestRecord，供场景用例上传对比。
    */
-  function charlesNewSessionToDocuments(buffer, ctx) {
+  function charlesZSessionToDocuments(buffer, ctx) {
     ctx = ctx || {}
     var calls = parseCharlesNewSession(buffer).filter(function (call) {
       return call.method && [null, '', 'CONNECT', 'OPTIONS', 'TRACE'].indexOf(call.method) < 0 && call.target && call.responseBody
@@ -759,12 +867,12 @@
 
   global.CHARLES_NEW_SESSION_FILE = CHARLES_NEW_SESSION_FILE
   global.parseCharlesNewSession = parseCharlesNewSession
-  global.charlesNewSessionToDocuments = charlesNewSessionToDocuments
+  global.charlesZSessionToDocuments = charlesZSessionToDocuments
 
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
       parseCharlesNewSession: parseCharlesNewSession,
-      charlesNewSessionToDocuments: charlesNewSessionToDocuments,
+      charlesZSessionToDocuments: charlesZSessionToDocuments,
       CHARLES_NEW_SESSION_FILE: CHARLES_NEW_SESSION_FILE
     }
   }
