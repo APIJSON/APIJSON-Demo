@@ -3822,8 +3822,8 @@ https://github.com/APIJSON/APIJSON/issues
           var account = self.getCurrentAccount() || {}
           var projectHost = self.projectHost || {}
           var fun = { 
-            ".chls" : charlesZSessionToDocuments, 
-            ".chlz" : charlesNewSessionToDocuments, 
+            ".chls" : charlesSessionToDocuments,
+            ".chlz" : charlesZSessionToDocuments,
             ".chlsj" : charlesJsonSessionToDocuments,
             ".har" : harSessionToDocuments
           }[suffix || ".chls"];
