@@ -19,22 +19,20 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 
-import javax.servlet.http.HttpSession;
-
 import apijson.JSONResponse;
 import apijson.NotNull;
 import apijson.RequestMethod;
 import apijson.StringUtil;
-import apijson.framework.javax.BaseModel;
-import com.alibaba.fastjson.JSONArray;
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONArray;
+import com.alibaba.fastjson2.JSONObject;
 
-import apijson.framework.javax.APIJSONFunctionParser;
+import apijson.fastjson2.javax.APIJSONFunctionParser;
 import apijson.orm.AbstractVerifier;
 import apijson.orm.Visitor;
 
-import static apijson.JSON.getJSONArray;
-import static apijson.JSONObject.KEY_COLUMN;
+import javax.servlet.http.HttpSession;
+
+import static apijson.JSONMap.KEY_COLUMN;
 import static apijson.JSONRequest.KEY_COUNT;
 
 
@@ -42,7 +40,7 @@ import static apijson.JSONRequest.KEY_COUNT;
  * 具体见 https://github.com/Tencent/APIJSON/issues/101
  * @author Lemon
  */
-public class DemoFunctionParser extends APIJSONFunctionParser<Long, JSONObject, JSONArray> {
+public class DemoFunctionParser extends APIJSONFunctionParser<Long> {
 	public static final String TAG = "DemoFunctionParser";
 
 	public DemoFunctionParser() {
@@ -246,8 +244,8 @@ public class DemoFunctionParser extends APIJSONFunctionParser<Long, JSONObject, 
 	 * @throws Exception
 	 */
 	public Object verifyAccess(@NotNull JSONObject curObj) throws Exception {
-		long userId = curObj.getLongValue(apijson.JSONObject.KEY_USER_ID);
-		String role = curObj.getString(apijson.JSONObject.KEY_ROLE);
+		long userId = curObj.getLongValue(apijson.JSONMap.KEY_USER_ID);
+		String role = curObj.getString(apijson.JSONMap.KEY_ROLE);
 		if (AbstractVerifier.OWNER.equals(role) && userId != (Long) DemoVerifier.getVisitorId(getSession())) {
 			throw new IllegalAccessException("登录用户与角色OWNER不匹配！");
 		}

@@ -41,15 +41,14 @@ import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.TimeoutException;
 
-import javax.servlet.http.HttpSession;
-
-import apijson.JSONResponse;
+import apijson.fastjson2.JSONResponse;
 import apijson.Log;
 import apijson.RequestMethod;
 import apijson.StringUtil;
 import apijson.demo.JSON;
-import com.alibaba.fastjson.JSONObject;
-import com.alibaba.fastjson.JSONArray;
+import apijson.fastjson2.javax.APIJSONApplication;
+import com.alibaba.fastjson2.JSONObject;
+import com.alibaba.fastjson2.JSONArray;
 import com.jfinal.aop.Before;
 import com.jfinal.core.ActionKey;
 import com.jfinal.core.Controller;
@@ -63,13 +62,14 @@ import apijson.demo.DemoVerifier;
 import apijson.demo.model.Privacy;
 import apijson.demo.model.User;
 import apijson.demo.model.Verify;
-import apijson.framework.javax.APIJSONController;
 import apijson.framework.javax.BaseModel;
 import apijson.orm.JSONRequest;
 import apijson.orm.exception.ConditionErrorException;
 import apijson.orm.exception.ConflictException;
 import apijson.orm.exception.NotExistException;
 import apijson.orm.exception.OutOfRangeException;
+
+import javax.servlet.http.HttpSession;
 
 
 /**请求路由入口控制器，包括通用增删改查接口等，转交给 APIJSON 的 Parser 来处理
@@ -87,7 +87,7 @@ public class DemoController extends Controller {
 	private static final String TAG = "DemoController";
 
 	public DemoParser newParser(HttpSession session, RequestMethod method) {
-		DemoParser parser = (DemoParser) APIJSONController.APIJSON_CREATOR.createParser();
+		DemoParser parser = (DemoParser) APIJSONApplication.DEFAULT_APIJSON_CREATOR.createParser();
 		parser.setMethod(method);
 		parser.setSession(session);
 		parser.setRequestURL(getRequest().getRequestURL().toString());
@@ -95,9 +95,9 @@ public class DemoController extends Controller {
 	}
 
 	/**处理万能通用接口
-	 * @param method
-	 * @see https://github.com/Tencent/APIJSON/blob/master/Document.md#3.1
-	 */
+     * @param method
+     * @see <a href="https://github.com/Tencent/APIJSON/blob/master/Document.md#3.1"></a>
+     */
 	public void parseAndResponse(RequestMethod method) {
 		String tag = getPara();
 
@@ -117,9 +117,9 @@ public class DemoController extends Controller {
 
 		DemoParser parser = newParser(null, null);
 		// /get/User， /gets/Moment[]， /put/Comment:[]  等简版接口，APIJSON 4.8.0+ 可用，对不兼容的低版本需要注释以下代码
-		JSONObject req = parser.wrapRequest(method, tag, JSON.parseObject(getRawData()), false, DemoAppConfig.DEFAULT_JSON_PARSER);
+		JSONObject req = parser.wrapRequest(method, tag, JSON.parseObject(getRawData()), false);
 		if (req == null) {
-			req = new JSONObject(true);
+			req = new JSONObject();
 		}
 
 		Map<String, String[]> paraMap = getParaMap();
@@ -231,6 +231,7 @@ public class DemoController extends Controller {
 	public static final String CURRENT_USER_ID = "currentUserId";
 	public static final String NAME = "name";
 	public static final String PHONE = "phone";
+	public static final String EMAIL = "email";
 	public static final String PASSWORD = "password";
 	public static final String _PASSWORD = "_password";
 	public static final String _PAY_PASSWORD = "_payPassword";
@@ -274,8 +275,8 @@ public class DemoController extends Controller {
 			return;
 		}
 
-		JSONResponse<JSONObject, JSONArray> response = new JSONResponse<>(headVerify(Verify.TYPE_RELOAD, phone, verify));
-		response = response.getJSONResponse(VERIFY_, DemoAppConfig.DEFAULT_JSON_PARSER);
+		JSONResponse response = new JSONResponse(headVerify(Verify.TYPE_RELOAD, phone, verify));
+		response = response.getJSONResponse(VERIFY_);
 		if (JSONResponse.isExist(response) == false) {
 			renderJson(parser.extendErrorResult(requestObject, new ConditionErrorException("手机号或验证码错误")));
 			return;
@@ -353,7 +354,7 @@ public class DemoController extends Controller {
 			verify = response.getJSONObject(StringUtil.firstCase(VERIFY_));
 		} catch (Exception e) {}
 
-		if (verify == null || JSONResponse.isSuccess(verify.getIntValue(JSONResponse.KEY_CODE)) == false) {
+		if (verify == null || apijson.JSONResponse.isSuccess(verify.getIntValue(JSONResponse.KEY_CODE)) == false) {
 			new DemoParser(DELETE, false).parseResponse((JSONObject) apijson.JSON.parseObject(new Verify(type, phone)));
 			renderJson(response);
 			return;
@@ -443,9 +444,9 @@ public class DemoController extends Controller {
 	public JSONObject headVerify(int type, String phone, String code) {
 		DemoParser parser = new DemoParser();
 
-		JSONResponse<JSONObject, JSONArray> response = new JSONResponse<>(
+		JSONResponse response = new JSONResponse(
 				new DemoParser(GETS, false).parseResponse(
-						(JSONObject) apijson.JSON.parseObject(new JSONRequest(
+						JSON.parseObject(new JSONRequest(
 								new Verify(type, phone)
 								.setVerify(code)
 								).setTag(VERIFY_)
@@ -458,7 +459,7 @@ public class DemoController extends Controller {
 		}
 
 		//验证码过期
-		long time = BaseModel.getTimeMillis(verify.getDate());
+		long time = BaseModel.toTimeMillis(verify.getDate());
 		long now = System.currentTimeMillis();
 		if (now > 60*1000 + time) {
 			new DemoParser(DELETE, false).parseResponse(
@@ -469,7 +470,7 @@ public class DemoController extends Controller {
 			return parser.newErrorResult(new TimeoutException("验证码已过期！"));
 		}
 
-		return new JSONResponse<>(
+		return new JSONResponse(
 				new DemoParser(HEADS, false).parseResponse(
 						(JSONObject) apijson.JSON.parseObject(
 								new JSONRequest(new Verify(type, phone).setVerify(code)).setFormat(true)
@@ -487,7 +488,7 @@ public class DemoController extends Controller {
 	 */
 	@NotAction
 	private JSONObject newVerifyRequest(int type, String phone, String verify) {
-		JSONObject obj = new JSONObject(true);
+		JSONObject obj = new JSONObject();
 		obj.putAll(new JSONRequest(new Verify(type, phone).setVerify(verify)).setTag(VERIFY_).setFormat(true));
 		return obj;
 	}
@@ -521,6 +522,7 @@ public class DemoController extends Controller {
 		JSONObject requestObject = null;
 		boolean isPassword;
 		String phone;
+		String email;
 		String password;
 		int version;
 		Boolean format;
@@ -531,6 +533,7 @@ public class DemoController extends Controller {
 
 			isPassword = requestObject.getIntValue(TYPE) == LOGIN_TYPE_PASSWORD;//登录方式
 			phone = requestObject.getString(PHONE);//手机
+			email = requestObject.getString(EMAIL);//邮箱
 			password = requestObject.getString(PASSWORD);//密码
 
 			if (StringUtil.isPhone(phone) == false) {
@@ -562,13 +565,13 @@ public class DemoController extends Controller {
 
 		//手机号是否已注册
 		JSONObject phoneResponse = new DemoParser(HEADS, false).parseResponse(
-				(JSONObject) apijson.JSON.parseObject(new Privacy().setPhone(phone))
+				new apijson.fastjson2.JSONRequest(StringUtil.isNotEmpty(phone) ? new Privacy().setPhone(phone) : new Privacy().setEmail(email))
 		);
 		if (JSONResponse.isSuccess(phoneResponse) == false) {
 			renderJson(parser.newResult(phoneResponse.getIntValue(JSONResponse.KEY_CODE), phoneResponse.getString(JSONResponse.KEY_MSG)));
 			return;
 		}
-		JSONResponse<JSONObject, JSONArray> response = new JSONResponse<JSONObject, JSONArray>(phoneResponse).getJSONResponse(PRIVACY_);
+		JSONResponse response = new JSONResponse(phoneResponse).getJSONResponse(PRIVACY_);
 		if(JSONResponse.isExist(response) == false) {
 			renderJson(parser.newErrorResult(new NotExistException("手机号未注册")));
 			return;
@@ -582,7 +585,7 @@ public class DemoController extends Controller {
 						).setFormat(true)
 				)
 		);
-		response = new JSONResponse<>(privacyResponse);
+		response = new JSONResponse(privacyResponse);
 
 		Privacy privacy = response == null ? null : response.getObject(Privacy.class);
 		long userId = privacy == null ? 0 : BaseModel.value(privacy.getId());
@@ -593,15 +596,17 @@ public class DemoController extends Controller {
 
 		//校验凭证 
 		if (isPassword) {//password密码登录
-			response = new JSONResponse<>(
+			response = new JSONResponse(
 					new DemoParser(HEADS, false).parseResponse(
 							(JSONObject) apijson.JSON.parseObject(
-									new Privacy(userId).setPassword(password)
+									new JSONRequest(
+											new Privacy(userId).setPassword(password)
+									)
 							)
 					)
 			);
 		} else {//verify手机验证码登录
-			response = new JSONResponse<>(headVerify(Verify.TYPE_LOGIN, phone, password));
+			response = new JSONResponse(headVerify(Verify.TYPE_LOGIN, phone, password));
 		}
 		if (JSONResponse.isSuccess(response) == false) {
 			renderJson(response);
@@ -613,17 +618,15 @@ public class DemoController extends Controller {
 			return;
 		}
 
-		response = new JSONResponse<>(
+		response = new JSONResponse(
 				new DemoParser(GETS, false).parseResponse(
-						JSON.parseObject(new JSONRequest(  // 兼容 MySQL 5.6 及以下等不支持 json 类型的数据库
+						new apijson.fastjson2.JSONRequest(  // 兼容 MySQL 5.6 及以下等不支持 json 类型的数据库
 								USER_,  // User 里在 setContactIdList(List<Long>) 后加 setContactIdList(String) 没用
-								new JSONRequest(  // fastjson 查到一个就不继续了，所以只能加到前面或者只有这一个，但这样反过来不兼容 5.7+
-										new User(userId)  // 所以就用 @json 来强制转为 JSONArray，保证有效
-										).setJson("contactIdList,pictureList")
-								).setFormat(true)
-						))
-				);
-		User user = (User) response.getObject(User.class, DemoAppConfig.DEFAULT_JSON_PARSER);
+								apijson.fastjson2.JSONRequest.setJson(apijson.fastjson2.JSON.parseObject(new User(userId)),"contactIdList,pictureList")
+						).setFormat(true)
+				)
+		);
+		User user = (User) response.getObject(User.class);
 		if (user == null || BaseModel.value(user.getId()) != userId) {
 			renderJson(parser.newErrorResult(new NullPointerException("服务器内部错误")));
 			return;
@@ -731,7 +734,7 @@ public class DemoController extends Controller {
 		}
 
 
-		JSONResponse<JSONObject, JSONArray> response = new JSONResponse<>(headVerify(Verify.TYPE_REGISTER, phone, verify));
+		JSONResponse response = new JSONResponse(headVerify(Verify.TYPE_REGISTER, phone, verify));
 		if (JSONResponse.isSuccess(response) == false) {
 			renderJson(response);
 			return;
@@ -747,9 +750,9 @@ public class DemoController extends Controller {
 			requestObject.put(apijson.JSONRequest.KEY_TAG, REGISTER);
 		}
 		requestObject.put(apijson.JSONRequest.KEY_FORMAT, true);
-		response = new JSONResponse<>( 
-				new DemoParser(POST).setNeedVerifyLogin(false).parseResponse(requestObject)
-				);
+		response = new JSONResponse( 
+				new DemoParser(POST).setNeedVerifyLogin(false).setNeedVerifyRole(false).parseResponse(requestObject)
+		);
 
 		//验证User和Privacy
 		User user = response.getObject(User.class);
@@ -886,7 +889,7 @@ public class DemoController extends Controller {
 			} else {
 				privacy.setPayPassword(oldPassword);
 			}
-			JSONResponse<JSONObject, JSONArray> response = new JSONResponse<>( 
+			JSONResponse response = new JSONResponse( 
 					new DemoParser(HEAD, false).parseResponse(
 							JSON.parseObject(new JSONRequest(privacy).setFormat(true))
 					)
@@ -897,7 +900,7 @@ public class DemoController extends Controller {
 			}
 		}
 		else if (StringUtil.isPhone(phone) && StringUtil.isVerify(verify)) {
-			JSONResponse<JSONObject, JSONArray> response = new JSONResponse<>(headVerify(type, phone, verify));
+			JSONResponse response = new JSONResponse(headVerify(type, phone, verify));
 			if (JSONResponse.isSuccess(response) == false) {
 				renderJson(response);
 				return;
@@ -906,7 +909,7 @@ public class DemoController extends Controller {
 				renderJson(parser.extendErrorResult(response.toObject(JSONObject.class), new ConditionErrorException("手机号或验证码错误！")));
 				return;
 			}
-			response = new JSONResponse<>(
+			response = new JSONResponse(
 					new DemoParser(GET, false).parseResponse(
 							JSON.parseObject(
 									new Privacy().setPhone(phone)
@@ -985,7 +988,7 @@ public class DemoController extends Controller {
 		//验证密码<<<<<<<<<<<<<<<<<<<<<<<
 
 		privacyObj.remove("balance+");
-		JSONResponse<JSONObject, JSONArray> response = new JSONResponse<>(
+		JSONResponse response = new JSONResponse(
 				new DemoParser(HEADS, false).setSession(session).parseResponse(
 						JSON.createJSONObject(PRIVACY_, privacyObj)
 						)
@@ -1013,7 +1016,7 @@ public class DemoController extends Controller {
 		//验证金额范围>>>>>>>>>>>>>>>>>>>>>>>>
 
 		if (change < 0) {//提现
-			response = new JSONResponse<>(
+			response = new JSONResponse(
 					new DemoParser(GETS, false).parseResponse(
 							JSON.parseObject(
 									new Privacy(userId)

@@ -18,10 +18,12 @@ import static apijson.orm.AbstractVerifier.ADMIN;
 import static apijson.orm.AbstractVerifier.OWNER;
 import static apijson.orm.AbstractVerifier.UNKNOWN;
 
-import com.alibaba.fastjson.annotation.JSONField;
+import com.alibaba.fastjson2.annotation.JSONField;
 
 import apijson.MethodAccess;
 import apijson.framework.javax.BaseModel;
+
+import java.util.Date;
 
 /**
  * TODO 漏洞：如果GETS允许CONTACT，则CONTACT能看到自己的余额，tag可以不是Privacy-circle。
@@ -36,13 +38,14 @@ import apijson.framework.javax.BaseModel;
 		POST = {UNKNOWN, ADMIN},
 		DELETE = {ADMIN}
 )
-public class Privacy extends BaseModel {
+public class Privacy extends BaseModel<Long, Date> {
 	private static final long serialVersionUID = 1L;
 
 	public static final int PASSWORD_TYPE_LOGIN = 0;
 	public static final int PASSWORD_TYPE_PAY = 1;
-	
+
 	private String phone; //手机
+	private String email; //邮箱
 	private String password; //登录密码，隐藏字段
 	private String payPassword; //支付密码，隐藏字段
 	private Double balance;	//余额
@@ -62,13 +65,19 @@ public class Privacy extends BaseModel {
 		setPassword(password);
 	}
 
-
-
 	public String getPhone() {
 		return phone;
 	}
 	public Privacy setPhone(String phone) {
 		this.phone = phone;
+		return this;
+	}
+
+	public String getEmail() {
+		return email;
+	}
+	public Privacy setEmail(String email) {
+		this.email = email;
 		return this;
 	}
 
@@ -78,7 +87,7 @@ public class Privacy extends BaseModel {
 	 * 如果 @JSONField(name="_password") 未生效，请勿使用 1.2.70-1.2.73，或调整数据库字段命名为 __password
 	 * @return
 	 */
-	
+
 	@JSONField(name="_password")
 	public String get__password() {
 		return password;
@@ -94,7 +103,7 @@ public class Privacy extends BaseModel {
 	 * 如果 @JSONField(name="_payPassword") 未生效，请勿使用 1.2.70-1.2.73，或调整数据库字段命名为 __payPassword
 	 * @return
 	 */
-	
+
 	@JSONField(name="_payPassword")
 	public String get__payPassword() {
 		return payPassword;

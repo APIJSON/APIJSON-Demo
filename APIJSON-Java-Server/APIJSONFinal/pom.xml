@@ -4,7 +4,7 @@
 	<groupId>apijson.jfinal</groupId>
 	<artifactId>apijson-final</artifactId>
 	<packaging>jar</packaging>
-	<version>7.1.5</version>
+	<version>8.4.6</version>
 	<name>Demo project for APIJSON Server based on JFinal</name>
 	<url>http://maven.apache.org</url>
 
@@ -20,9 +20,9 @@
 	<dependencies>
 		<!-- APIJSON 需要用的依赖库，1.2.0 以上 -->
 		<dependency>
-			<groupId>com.alibaba</groupId>
-			<artifactId>fastjson</artifactId>
-			<version>1.2.83</version>
+			<groupId>com.alibaba.fastjson2</groupId>
+			<artifactId>fastjson2</artifactId>
+			<version>2.0.66</version>
 		</dependency>
 
 		<!-- apijson-framework 需要用的依赖库，4.0.0 以上 -->
@@ -36,39 +36,46 @@
 		<dependency>
 			<groupId>com.github.Tencent</groupId>
 			<artifactId>APIJSON</artifactId>
-			<version>8.0.0.1</version>
+			<version>8.4.5</version>
 		</dependency>
 		<dependency>
 			<groupId>com.github.APIJSON</groupId>
 			<artifactId>apijson-framework</artifactId>
-			<version>7.2.0.1</version>
+			<version>8.4.6</version>
 		</dependency>
+		<dependency>
+			<groupId>com.github.APIJSON</groupId>
+			<artifactId>apijson-fastjson2</artifactId>
+			<version>1.4.6</version>
+		</dependency>
+
 		<!-- 可使用 libs 目录的 apijson-orm.jar 和 apijson-framework.jar 来替代，两种方式二选一 >>>>>>>>>> -->
 
 		<!-- 需要用的数据库 JDBC 驱动 -->
 		<dependency>
 			<groupId>com.mysql</groupId>
 			<artifactId>mysql-connector-j</artifactId>
-			<version>9.2.0</version>
+			<version>9.6.0</version>
 		</dependency>
 		<dependency>
 			<groupId>org.postgresql</groupId>
 			<artifactId>postgresql</artifactId>
-			<version>42.7.2</version>
+			<version>42.7.15</version>
 		</dependency>
 		<!-- Oracle, SQLServer 等其它数据库的 JDBC 驱动，可以在这里加上 Maven 依赖或 libs 目录放 Jar 包并依赖 -->
 
 		<!-- 需要用的 JFinal 框架，3.5 以上 -->
 		<dependency>
 			<groupId>com.jfinal</groupId>
-			<artifactId>jfinal-undertow</artifactId>
-			<version>2.4</version>
+			<artifactId>jfinal</artifactId>
+			<version>5.3.0</version>
 		</dependency>
 		<dependency>
 			<groupId>com.jfinal</groupId>
-			<artifactId>jfinal</artifactId>
-			<version>4.9.06</version>
+			<artifactId>jfinal-undertow</artifactId>
+			<version>4.1</version>
 		</dependency>
+
 
 		<!-- CORS 跨域 -->
 		<dependency>

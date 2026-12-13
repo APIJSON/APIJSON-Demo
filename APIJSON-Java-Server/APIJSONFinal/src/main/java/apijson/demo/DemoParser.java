@@ -15,10 +15,12 @@ limitations under the License.*/
 package apijson.demo;
 
 import apijson.JSONResponse;
-import com.alibaba.fastjson.JSONArray;
-import com.alibaba.fastjson.JSONObject;
+import apijson.fastjson2.javax.APIJSONObjectParser;
+import apijson.orm.SQLConfig;
+import com.alibaba.fastjson2.JSONArray;
+import com.alibaba.fastjson2.JSONObject;
 import apijson.RequestMethod;
-import apijson.framework.javax.APIJSONParser;
+import apijson.fastjson2.javax.APIJSONParser;
 
 import static apijson.JSONResponse.*;
 
@@ -27,7 +29,7 @@ import static apijson.JSONResponse.*;
  * 具体见 https://github.com/Tencent/APIJSON/issues/38
  * @author Lemon
  */
-public class DemoParser extends APIJSONParser<Long, JSONObject, JSONArray> {
+public class DemoParser extends APIJSONParser<Long> {
 
     public DemoParser() {
         super();
@@ -56,5 +58,14 @@ public class DemoParser extends APIJSONParser<Long, JSONObject, JSONArray> {
     //	public int getMaxQueryCount() {
     //		return 50;
     //	}
+
+    @Override
+    public APIJSONObjectParser<Long> createObjectParser(JSONObject request, String parentPath
+            , SQLConfig<Long, JSONObject, JSONArray> arrayConfig
+            , boolean isSubquery, boolean isTable, boolean isArrayMainTable) throws Exception {
+        return new DemoObjectParser(getSession(), request, parentPath, arrayConfig
+                , isSubquery, isTable, isArrayMainTable).setMethod(getMethod()).setParser(this);
+    }
+
 
 }

@@ -14,20 +14,19 @@ limitations under the License.*/
 
 package apijson.demo;
 
-import static apijson.framework.javax.APIJSONConstant.ID;
-import static apijson.framework.javax.APIJSONConstant.PRIVACY_;
-import static apijson.framework.javax.APIJSONConstant.USER_;
-import static apijson.framework.javax.APIJSONConstant.USER_ID;
+import static apijson.framework.APIJSONConstant.ID;
+import static apijson.framework.APIJSONConstant.PRIVACY_;
+import static apijson.framework.APIJSONConstant.USER_;
+import static apijson.framework.APIJSONConstant.USER_ID;
 
 import java.util.List;
 
 import apijson.RequestMethod;
-import com.alibaba.fastjson.JSONArray;
-import com.alibaba.fastjson.JSONObject;
-import com.alibaba.fastjson.annotation.JSONField;
+import com.alibaba.fastjson2.JSONArray;
+import com.alibaba.fastjson2.JSONObject;
+import com.alibaba.fastjson2.annotation.JSONField;
 
-import apijson.framework.javax.APIJSONSQLConfig;
-import apijson.orm.AbstractSQLConfig;
+import apijson.fastjson2.javax.APIJSONSQLConfig;
 import apijson.orm.Join;
 import apijson.orm.Join.On;
 
@@ -38,7 +37,7 @@ import apijson.orm.Join.On;
  * https://github.com/Tencent/APIJSON/blob/master/%E8%AF%A6%E7%BB%86%E7%9A%84%E8%AF%B4%E6%98%8E%E6%96%87%E6%A1%A3.md#c-1-1%E4%BF%AE%E6%94%B9%E6%95%B0%E6%8D%AE%E5%BA%93%E9%93%BE%E6%8E%A5
  * @author Lemon
  */
-public class DemoSQLConfig extends APIJSONSQLConfig<Long, JSONObject, JSONArray> {
+public class DemoSQLConfig extends APIJSONSQLConfig<Long> {
 
 	public DemoSQLConfig() {
 		super();
@@ -62,29 +61,30 @@ public class DemoSQLConfig extends APIJSONSQLConfig<Long, JSONObject, JSONArray>
 		//		TABLE_KEY_MAP.put(Privacy.class.getSimpleName(), "apijson_privacy");
 
 		// 主键名映射
-		SIMPLE_CALLBACK = new SimpleCallback<Long, JSONObject, JSONArray>() {
+		SIMPLE_CALLBACK = new SimpleCallback<Long>() {
 
 			@Override
-			public AbstractSQLConfig<Long, JSONObject, JSONArray> getSQLConfig(RequestMethod method, String database, String schema, String datasource, String table) {
+			public APIJSONSQLConfig<Long> getSQLConfig(RequestMethod method, String database
+					, String datasource, String namespace, String catalog, String schema, String table) {
 				return new DemoSQLConfig(method, table);
 			}
 
 			//取消注释来实现自定义各个表的主键名
 			//			@Override
-			//			public String getIdKey(String database, String schema, String datasource, String table) {
+			//			public String getIdKey(String database, String datasource, String namespace, String catalog, String schema, String table) {
 			//				return StringUtil.firstCase(table + "Id");  // userId, comemntId ...
 			//				//		return StringUtil.toLowerCase(t) + "_id";  // user_id, comemnt_id ...
 			//				//		return StringUtil.toUpperCase(t) + "_ID";  // USER_ID, COMMENT_ID ...
 			//			}
 
 			@Override
-			public String getUserIdKey(String database, String schema, String datasource, String table) {
+			public String getUserIdKey(String database, String datasource, String namespace, String catalog, String schema, String table) {
 				return USER_.equals(table) || PRIVACY_.equals(table) ? ID : USER_ID; // id / userId
 			}
 
 			// 取消注释来实现数据库自增 id
 			//			@Override
-			//			public Long newId(RequestMethod method, String database, String schema, String datasource, String table) {
+			//			public Long newId(RequestMethod method, String database, String datasource, String namespace, String catalog, String schema, String table) {
 			//				return null; // return null 则不生成 id，一般用于数据库自增 id
 			//			}
 
