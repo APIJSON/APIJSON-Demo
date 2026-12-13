@@ -15,14 +15,14 @@ limitations under the License.*/
 package apijson.demo;
 
 import apijson.Log;
-import com.alibaba.fastjson.JSON;
-import com.alibaba.fastjson.JSONArray;
-import com.alibaba.fastjson.JSONObject;
-import com.alibaba.fastjson.parser.Feature;
+import apijson.fastjson2.JSONParser;
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONArray;
+import com.alibaba.fastjson2.JSONObject;
+import com.alibaba.fastjson2.JSONWriter;
 import org.noear.solon.Solon;
 import org.noear.solon.annotation.Configuration;
 import org.noear.solon.web.cors.CrossFilter;
-import apijson.JSONParser;
 
 import java.util.List;
 
@@ -45,41 +45,54 @@ public class DemoApplication {
 
     Log.DEBUG = true; // TODO 上线前改为 false
 
-    // 使用 fastjson
-    apijson.JSON.JSON_OBJECT_CLASS = JSONObject.class;
-    apijson.JSON.JSON_ARRAY_CLASS = JSONArray.class;
+    System.out.println("官方网站： http://apijson.cn");
+    System.out.println("设计规范： https://github.com/Tencent/APIJSON/blob/master/Document.md#3");
+    System.out.println("测试链接： http://apijson.cn/api?type=JSON&url=http://localhost:8080/get");
+    System.out.println("\n\n<<<<<<<<<<<<<<<<<<<<<<<<< APIJSON 启动完成，试试调用零代码万能通用 API 吧 ^_^ >>>>>>>>>>>>>>>>>>>>>>>>\n");
+  }
 
-    final Feature[] DEFAULT_FASTJSON_FEATURES = {Feature.OrderedField, Feature.UseBigDecimal};
-    apijson.JSON.DEFAULT_JSON_PARSER = new JSONParser<JSONObject, JSONArray>() {
-
+  static {
+    apijson.JSON.DEFAULT_JSON_PARSER = new JSONParser() {
       @Override
       public JSONObject createJSONObject() {
-        return new JSONObject(true);
+        return JSONParser.super.createJSONObject();
       }
 
       @Override
       public JSONArray createJSONArray() {
-        return new JSONArray();
+        return JSONParser.super.createJSONArray();
       }
 
       @Override
       public String toJSONString(Object obj, boolean format) {
-        return obj == null || obj instanceof String ? (String) obj : JSON.toJSONString(obj);
+        if (obj instanceof String) {
+          if (! format) {
+            return (String) obj;
+          }
+
+          obj = JSON.parseObject((String) obj);
+        }
+
+        if (format) {
+          return JSON.toJSONString(obj, JSONWriter.Feature.PrettyFormat);
+        }
+
+        return JSON.toJSONString(obj, JSONWriter.Feature.ReferenceDetection);
       }
 
       @Override
-      public Object parseJSON(Object json) {
-        return JSON.parse(toJSONString(json), DEFAULT_FASTJSON_FEATURES);
+      public Object parse(Object json) {
+        return JSON.parse(toJSONString(json));
       }
 
       @Override
       public JSONObject parseObject(Object json) {
-        return JSON.parseObject(toJSONString(json), DEFAULT_FASTJSON_FEATURES);
+        return JSON.parseObject(toJSONString(json));
       }
 
       @Override
       public <T> T parseObject(Object json, Class<T> clazz) {
-        return JSON.parseObject(toJSONString(json), clazz, DEFAULT_FASTJSON_FEATURES);
+        return JSON.parseObject(toJSONString(json), clazz);
       }
 
       @Override
@@ -91,12 +104,10 @@ public class DemoApplication {
       public <T> List<T> parseArray(Object json, Class<T> clazz) {
         return JSON.parseArray(toJSONString(json), clazz);
       }
-
     };
 
-    System.out.println("官方网站： http://apijson.cn");
-    System.out.println("设计规范： https://github.com/Tencent/APIJSON/blob/master/Document.md#3");
-    System.out.println("测试链接： http://apijson.cn/api?type=JSON&url=http://localhost:8080/get");
-    System.out.println("\n\n<<<<<<<<<<<<<<<<<<<<<<<<< APIJSON 启动完成，试试调用零代码万能通用 API 吧 ^_^ >>>>>>>>>>>>>>>>>>>>>>>>\n");
+
   }
+
+
 }

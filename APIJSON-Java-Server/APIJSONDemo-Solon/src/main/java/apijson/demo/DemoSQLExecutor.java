@@ -16,8 +16,8 @@ package apijson.demo;
 
 import apijson.Log;
 import apijson.orm.AbstractSQLExecutor;
-import com.alibaba.fastjson.JSONArray;
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONArray;
+import com.alibaba.fastjson2.JSONObject;
 
 /**
  * SQL 执行器，支持连接池及多数据源

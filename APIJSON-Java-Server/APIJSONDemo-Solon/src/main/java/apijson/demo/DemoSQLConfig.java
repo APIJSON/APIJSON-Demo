@@ -21,8 +21,8 @@ import apijson.orm.AbstractSQLConfig;
 import apijson.RequestMethod;
 import apijson.orm.Join;
 import apijson.orm.SQLConfig;
-import com.alibaba.fastjson.JSONArray;
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONArray;
+import com.alibaba.fastjson2.JSONObject;
 
 
 /**SQL配置
@@ -80,10 +80,11 @@ public class DemoSQLConfig extends AbstractSQLConfig<Long, JSONObject, JSONArray
 		return "apijson";  //TODO 改成你自己的，TiDB 可以当成 MySQL 使用， 默认密码为空字符串 ""
 	}
 
-	public static SQLConfig<Long, JSONObject, JSONArray> newSQLConfig(RequestMethod method, String table, String alias, com.alibaba.fastjson.JSONObject request, List<Join<Long, JSONObject, JSONArray>> joinList, boolean isProcedure) throws Exception {
+	public static SQLConfig<Long, JSONObject, JSONArray> newSQLConfig(RequestMethod method, String table, String alias, JSONObject request, List<Join<Long, JSONObject, JSONArray>> joinList, boolean isProcedure) throws Exception {
 		return AbstractSQLConfig.newSQLConfig(method, table, alias, request, joinList, isProcedure, new SimpleCallback<Long, JSONObject, JSONArray>() {
 			@Override
-			public SQLConfig<Long, JSONObject, JSONArray> getSQLConfig(RequestMethod method, String database, String schema, String datasource, String table) {
+			public SQLConfig<Long, JSONObject, JSONArray> getSQLConfig(RequestMethod method, String database
+					, String datasource, String namespace, String catalog, String schema, String table) {
 				return new DemoSQLConfig(method, table);
 			}
 		});
