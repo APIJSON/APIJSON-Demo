@@ -865,7 +865,8 @@ var StringUtil = {
      }
 
      var len = key.length;
-     var k = len <= category.length ? null : key.substring(len - 3, len - 2);
+     var l = category.length;
+     var k = len <= category.length ? null : key.substring(len - l - 1, len - l);
      if (StringUtil.isEmpty(k, true)) {
        return false;
      }
