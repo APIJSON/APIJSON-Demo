@@ -15,7 +15,8 @@ limitations under the License.*/
 package apijson.demo;
 
 import apijson.orm.*;
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONArray;
+import com.alibaba.fastjson2.JSONObject;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -29,7 +30,7 @@ import apijson.RequestMethod;
  * 具体见 https://github.com/Tencent/APIJSON/issues/38
  * @author Lemon
  */
-public class DemoParser extends AbstractParser<Long> {
+public class DemoParser extends AbstractParser<Long, JSONObject, JSONArray> {
 
     public static final Map<String, HttpSession> KEY_MAP;
     static {
@@ -70,7 +71,7 @@ public class DemoParser extends AbstractParser<Long> {
 
 
     private HttpSession session;
-    public Parser<Long> setSession(HttpSession session) {
+    public Parser<Long, JSONObject, JSONArray> setSession(HttpSession session) {
         this.session = session;
         return this;
     }
@@ -80,39 +81,39 @@ public class DemoParser extends AbstractParser<Long> {
 
 
     @Override
-    public Parser<Long> createParser() {
+    public Parser<Long, JSONObject, JSONArray> createParser() {
         return new DemoParser();
     }
 
     @Override
-    public ObjectParser<Long> createObjectParser(JSONObject request, String parentPath, SQLConfig<Long> arrayConfig
+    public ObjectParser<Long, JSONObject, JSONArray> createObjectParser(JSONObject request, String parentPath, SQLConfig<Long, JSONObject, JSONArray> arrayConfig
             , boolean isSubquery, boolean isTable, boolean isArrayMainTable) throws Exception {
         return new DemoObjectParser(getSession(), request, parentPath, arrayConfig
                 , isSubquery, isTable, isArrayMainTable).setMethod(getMethod()).setParser(this);
     }
 
     @Override
-    public FunctionParser<Long> createFunctionParser() {
+    public FunctionParser<Long, JSONObject, JSONArray> createFunctionParser() {
         return new DemoFunctionParser();
     }
 
     @Override
-    public SQLConfig<Long> createSQLConfig() {
+    public SQLConfig<Long, JSONObject, JSONArray> createSQLConfig() {
         return new DemoSQLConfig();
     }
 
     @Override
-    public SQLExecutor<Long> createSQLExecutor() {
+    public SQLExecutor<Long, JSONObject, JSONArray> createSQLExecutor() {
         return new DemoSQLExecutor();
     }
 
     @Override
-    public Verifier<Long> createVerifier() {
+    public Verifier<Long, JSONObject, JSONArray> createVerifier() {
         return new DemoVerifier();
     }
 
-    private FunctionParser<Long> functionParser;
-    public FunctionParser<Long> getFunctionParser() {
+    private FunctionParser<Long, JSONObject, JSONArray> functionParser;
+    public FunctionParser<Long, JSONObject, JSONArray> getFunctionParser() {
         return functionParser;
     }
 

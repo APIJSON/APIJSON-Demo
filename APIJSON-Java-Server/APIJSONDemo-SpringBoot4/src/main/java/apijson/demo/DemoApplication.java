@@ -14,16 +14,21 @@ limitations under the License.*/
 
 package apijson.demo;
 
+import apijson.JSONParser;
 import apijson.Log;
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONArray;
+import com.alibaba.fastjson2.JSONObject;
+import com.alibaba.fastjson2.JSONWriter;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
+import java.util.List;
 import java.util.Map;
 
 
@@ -64,6 +69,62 @@ public class DemoApplication {
           .allowedMethods("*")
           .allowCredentials(true)
           .maxAge(3600);
+      }
+    };
+  }
+
+  static {
+    apijson.JSON.DEFAULT_JSON_PARSER = new JSONParser<>() {
+      @Override
+      public JSONObject createJSONObject() {
+        return new JSONObject();
+      }
+
+      @Override
+      public JSONArray createJSONArray() {
+        return new JSONArray();
+      }
+
+      @Override
+      public String toJSONString(Object obj, boolean format) {
+        if (obj instanceof String) {
+          if (! format) {
+            return (String) obj;
+          }
+
+          obj = JSON.parseObject((String) obj);
+        }
+
+        if (format) {
+          return JSON.toJSONString(obj, JSONWriter.Feature.PrettyFormat);
+        }
+
+        return JSON.toJSONString(obj);
+      }
+
+      @Override
+      public Object parse(Object json) {
+        return JSON.parse(toJSONString(json));
+      }
+
+      @Override
+      public JSONObject parseObject(Object json) {
+        return JSON.parseObject(toJSONString(json));
+      }
+
+      @Override
+      public <T> T parseObject(Object json, Class<T> clazz) {
+        return JSON.parseObject(toJSONString(json), clazz);
+      }
+
+      @Override
+      public JSONArray parseArray(Object json) {
+        return JSON.parseArray(toJSONString(json));
+      }
+
+      @Override
+      public <T> List<T> parseArray(Object json, Class<T> clazz) {
+        return JSON.parseArray(toJSONString(json), clazz);
       }
     };
   }

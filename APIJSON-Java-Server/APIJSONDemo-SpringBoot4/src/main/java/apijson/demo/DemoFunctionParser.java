@@ -15,7 +15,8 @@ limitations under the License.*/
 package apijson.demo;
 
 import apijson.orm.AbstractFunctionParser;
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONArray;
+import com.alibaba.fastjson2.JSONObject;
 
 import apijson.RequestMethod;
 
@@ -24,7 +25,7 @@ import apijson.RequestMethod;
  * 具体见 https://github.com/Tencent/APIJSON/issues/101
  * @author Lemon
  */
-public class DemoFunctionParser extends AbstractFunctionParser<Long> {
+public class DemoFunctionParser extends AbstractFunctionParser<Long, JSONObject, JSONArray> {
 	public static final String TAG = "DemoFunctionParser";
 
 

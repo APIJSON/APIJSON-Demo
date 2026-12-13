@@ -14,18 +14,35 @@ limitations under the License.*/
 
 package apijson.demo;
 
+import apijson.orm.AbstractParser;
 import apijson.orm.AbstractVerifier;
 import apijson.orm.Parser;
+import apijson.orm.Verifier;
+import com.alibaba.fastjson2.JSONArray;
+import com.alibaba.fastjson2.JSONObject;
 
 /**安全校验器，校验请求参数、角色与权限等
  * 具体见 https://github.com/Tencent/APIJSON/issues/12
  * @author Lemon
  */
-public class DemoVerifier extends AbstractVerifier<Long> {
+public class DemoVerifier extends AbstractVerifier<Long, JSONObject, JSONArray> {
 	public static final String TAG = "DemoVerifier";
+	private Parser<Long, JSONObject, JSONArray> parser;
 
 	@Override
-	public Parser<Long> createParser() {
+	public Parser<Long, JSONObject, JSONArray> createParser() {
 		return new DemoParser();
 	}
+
+	@Override
+	public Parser<Long, JSONObject, JSONArray> getParser() {
+		return parser;
+	}
+
+	@Override
+	public Verifier<Long, JSONObject, JSONArray> setParser(AbstractParser<Long, JSONObject, JSONArray> parser) {
+		this.parser = parser;
+		return this;
+	}
+
 }
