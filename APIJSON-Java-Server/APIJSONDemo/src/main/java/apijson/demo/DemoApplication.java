@@ -14,12 +14,7 @@ limitations under the License.*/
 
 package apijson.demo;
 
-import apijson.JSONParser;
-import apijson.framework.*;
-import com.alibaba.fastjson.JSON;
-import com.alibaba.fastjson.JSONArray;
-import com.alibaba.fastjson.JSONObject;
-import com.alibaba.fastjson.parser.Feature;
+import apijson.fastjson2.*;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -32,6 +27,8 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 import apijson.Log;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 
 
@@ -52,82 +49,9 @@ public class DemoApplication implements WebServerFactoryCustomizer<ConfigurableS
     SpringApplication.run(DemoApplication.class, args);
 
     Log.DEBUG = true;
-    APIJSONApplication.init(false);  // 4.4.0 以上需要这句来保证以上 static 代码块中给 DEFAULT_APIJSON_CREATOR 赋值会生效
-  }
-
-  // SpringBoot 2.x 自定义端口方式
-  @Override
-  public void customize(ConfigurableServletWebServerFactory server) {
-    server.setPort(8080);
-  }
-
-  // 支持 APIAuto 中 JavaScript 代码跨域请求
-  @Bean
-  public WebMvcConfigurer corsConfigurer() {
-    return new WebMvcConfigurer() {
-      @Override
-      public void addCorsMappings(CorsRegistry registry) {
-        registry.addMapping("/**")
-          .allowedOriginPatterns("*")
-          .allowedMethods("*")
-          .allowCredentials(true)
-          .maxAge(3600);
-      }
-    };
-  }
-
-  static {
-    // 使用 fastjson
-    apijson.JSON.JSON_OBJECT_CLASS = JSONObject.class;
-    apijson.JSON.JSON_ARRAY_CLASS = JSONArray.class;
-
-    final Feature[] DEFAULT_FASTJSON_FEATURES = {Feature.OrderedField, Feature.UseBigDecimal};
-    apijson.JSON.DEFAULT_JSON_PARSER = new JSONParser<JSONObject, JSONArray>() {
-
-      @Override
-      public JSONObject createJSONObject() {
-        return new JSONObject(true);
-      }
-
-      @Override
-      public JSONArray createJSONArray() {
-        return new JSONArray();
-      }
-
-      @Override
-      public String toJSONString(Object obj, boolean format) {
-        return obj == null || obj instanceof String ? (String) obj : JSON.toJSONString(obj);
-      }
-
-      @Override
-      public Object parseJSON(Object json) {
-        return JSON.parse(toJSONString(json), DEFAULT_FASTJSON_FEATURES);
-      }
-
-      @Override
-      public JSONObject parseObject(Object json) {
-        return JSON.parseObject(toJSONString(json), DEFAULT_FASTJSON_FEATURES);
-      }
-
-      @Override
-      public <T> T parseObject(Object json, Class<T> clazz) {
-        return JSON.parseObject(toJSONString(json), clazz, DEFAULT_FASTJSON_FEATURES);
-      }
-
-      @Override
-      public JSONArray parseArray(Object json) {
-        return JSON.parseArray(toJSONString(json));
-      }
-
-      @Override
-      public <T> List<T> parseArray(Object json, Class<T> clazz) {
-        return JSON.parseArray(toJSONString(json), clazz);
-      }
-
-    };
 
     // 使用本项目的自定义处理类
-    APIJSONApplication.DEFAULT_APIJSON_CREATOR = new APIJSONCreator<Long, JSONObject, JSONArray>() {
+    APIJSONCreator<Long> creator = new APIJSONCreator<Long>() {
 
       @Override
       public DemoParser createParser() {
@@ -156,6 +80,31 @@ public class DemoApplication implements WebServerFactoryCustomizer<ConfigurableS
 
     };
 
+    APIJSONApplication.init(false, creator);  // 4.4.0 以上需要这句来保证以上 static 代码块中给 DEFAULT_APIJSON_CREATOR 赋值会生效
+  }
+
+  // SpringBoot 2.x 自定义端口方式
+  @Override
+  public void customize(ConfigurableServletWebServerFactory server) {
+    server.setPort(8080);
+  }
+
+  // 支持 APIAuto 中 JavaScript 代码跨域请求
+  @Bean
+  public WebMvcConfigurer corsConfigurer() {
+    return new WebMvcConfigurer() {
+      @Override
+      public void addCorsMappings(CorsRegistry registry) {
+        registry.addMapping("/**")
+          .allowedOriginPatterns("*")
+          .allowedMethods("*")
+          .allowCredentials(true)
+          .maxAge(3600);
+      }
+    };
+  }
+
+  static {
     // 把以下需要用到的数据库驱动取消注释即可，如果这里没有可以自己新增
     //		try { //加载驱动程序
     //			Log.d(TAG, "尝试加载 SQLServer 驱动 <<<<<<<<<<<<<<<<<<<<< ");

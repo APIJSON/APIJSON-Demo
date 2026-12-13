@@ -16,11 +16,11 @@ package apijson.demo;
 
 import apijson.NotNull;
 import apijson.RequestMethod;
-import apijson.framework.APIJSONObjectParser;
+import apijson.fastjson2.APIJSONObjectParser;
 import apijson.orm.Join;
 import apijson.orm.SQLConfig;
-import com.alibaba.fastjson.JSONArray;
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONArray;
+import com.alibaba.fastjson2.JSONObject;
 import jakarta.servlet.http.HttpSession;
 
 import java.util.List;
@@ -29,17 +29,20 @@ import java.util.List;
 /**对象解析器，用来简化 Parser
  * @author Lemon
  */
-public class DemoObjectParser extends APIJSONObjectParser<Long, JSONObject, JSONArray> {
+public class DemoObjectParser extends APIJSONObjectParser<Long> {
 
     public DemoObjectParser(HttpSession session, @NotNull JSONObject request, String parentPath
-            , SQLConfig<Long, JSONObject, JSONArray> arrayConfig, boolean isSubquery, boolean isTable
-            , boolean isArrayMainTable) throws Exception {
+            , SQLConfig<Long, JSONObject, JSONArray> arrayConfig
+            , boolean isSubquery, boolean isTable, boolean isArrayMainTable
+    ) throws Exception {
         super(session, request, parentPath, arrayConfig, isSubquery, isTable, isArrayMainTable);
     }
 
     @Override
-    public SQLConfig<Long, JSONObject, JSONArray> newSQLConfig(RequestMethod method, String table, String alias
-            , JSONObject request, List<Join<Long, JSONObject, JSONArray>> joinList, boolean isProcedure) throws Exception {
+    public SQLConfig<Long, JSONObject, JSONArray> newSQLConfig(
+            RequestMethod method, String table, String alias, JSONObject request
+            , List<Join<Long, JSONObject, JSONArray>> joinList, boolean isProcedure
+    ) throws Exception {
         return DemoSQLConfig.newSQLConfig(method, table, alias, request, joinList, isProcedure);
     }
 

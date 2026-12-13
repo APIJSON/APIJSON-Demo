@@ -14,10 +14,7 @@ limitations under the License.*/
 
 package apijson.demo;
 
-import apijson.Log;
-import apijson.framework.APIJSONSQLExecutor;
-import com.alibaba.fastjson.JSONArray;
-import com.alibaba.fastjson.JSONObject;
+import apijson.fastjson2.APIJSONSQLExecutor;
 
 /**
  * SQL 执行器，支持连接池及多数据源
@@ -25,7 +22,7 @@ import com.alibaba.fastjson.JSONObject;
  *
  * @author Lemon
  */
-public class DemoSQLExecutor extends APIJSONSQLExecutor<Long, JSONObject, JSONArray> {
+public class DemoSQLExecutor extends APIJSONSQLExecutor<Long> {
     private static final String TAG = "DemoSQLExecutor";
 
 }

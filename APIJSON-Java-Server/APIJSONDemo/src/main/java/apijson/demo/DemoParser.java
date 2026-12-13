@@ -15,11 +15,11 @@ limitations under the License.*/
 package apijson.demo;
 
 import apijson.RequestMethod;
-import apijson.framework.APIJSONObjectParser;
-import apijson.framework.APIJSONParser;
+import apijson.fastjson2.APIJSONObjectParser;
+import apijson.fastjson2.APIJSONParser;
 import apijson.orm.*;
-import com.alibaba.fastjson.JSONArray;
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONArray;
+import com.alibaba.fastjson2.JSONObject;
 import jakarta.servlet.http.HttpSession;
 
 import java.util.HashMap;
@@ -30,7 +30,7 @@ import java.util.Map;
  * 具体见 https://github.com/Tencent/APIJSON/issues/38
  * @author Lemon
  */
-public class DemoParser extends APIJSONParser<Long, JSONObject, JSONArray> {
+public class DemoParser extends APIJSONParser<Long> {
 
     public static final Map<String, HttpSession> KEY_MAP;
     static {
@@ -69,10 +69,11 @@ public class DemoParser extends APIJSONParser<Long, JSONObject, JSONArray> {
 //        return getMaxUpdateCount();
 //    }
 
-    @Override
-    public APIJSONObjectParser<Long, JSONObject, JSONArray> createObjectParser(JSONObject request, String parentPath
+    public APIJSONObjectParser<Long> createObjectParser(
+            JSONObject request, String parentPath
             , SQLConfig<Long, JSONObject, JSONArray> arrayConfig
-            , boolean isSubquery, boolean isTable, boolean isArrayMainTable) throws Exception {
+            , boolean isSubquery, boolean isTable, boolean isArrayMainTable
+    ) throws Exception {
         return new DemoObjectParser(getSession(), request, parentPath, arrayConfig
                 , isSubquery, isTable, isArrayMainTable).setMethod(getMethod()).setParser(this);
     }

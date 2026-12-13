@@ -1,4 +1,4 @@
-/*Copyright ©2025 APIJSON(https://github.com/APIJSON)
+/*Copyright ©2016 APIJSON(https://github.com/APIJSON)
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
@@ -15,10 +15,8 @@ limitations under the License.*/
 package apijson.demo;
 
 import apijson.RequestMethod;
-import apijson.framework.APIJSONFunctionParser;
-import apijson.orm.AbstractFunctionParser;
-import com.alibaba.fastjson.JSONArray;
-import com.alibaba.fastjson.JSONObject;
+import apijson.fastjson2.APIJSONFunctionParser;
+import com.alibaba.fastjson2.JSONObject;
 import jakarta.servlet.http.HttpSession;
 
 
@@ -26,7 +24,7 @@ import jakarta.servlet.http.HttpSession;
  * 具体见 https://github.com/Tencent/APIJSON/issues/101
  * @author Lemon
  */
-public class DemoFunctionParser extends APIJSONFunctionParser<Long, JSONObject, JSONArray> {
+public class DemoFunctionParser extends APIJSONFunctionParser<Long> {
 	public static final String TAG = "DemoFunctionParser";
 
 	public DemoFunctionParser() {

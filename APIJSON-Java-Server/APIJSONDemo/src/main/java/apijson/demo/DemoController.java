@@ -17,9 +17,7 @@ package apijson.demo;
 import java.net.URLDecoder;
 import java.util.Map;
 
-import apijson.framework.APIJSONParser;
-import com.alibaba.fastjson.JSONArray;
-import com.alibaba.fastjson.JSONObject;
+import apijson.fastjson2.APIJSONParser;
 import jakarta.servlet.http.HttpSession;
 
 import org.springframework.web.bind.annotation.GetMapping;
@@ -32,7 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import apijson.RequestMethod;
 import apijson.StringUtil;
-import apijson.framework.APIJSONController;
+import apijson.fastjson2.APIJSONController;
 
 
 /**请求路由入口控制器，包括通用增删改查接口等，转交给 APIJSON 的 Parser 来处理
@@ -48,10 +46,10 @@ import apijson.framework.APIJSONController;
  */
 @RestController
 @RequestMapping("")
-public class DemoController extends APIJSONController<Long, JSONObject, JSONArray> {
+public class DemoController extends APIJSONController<Long> {
 
 	@Override
-	public APIJSONParser<Long, JSONObject, JSONArray> newParser(HttpSession session, RequestMethod method) {
+	public APIJSONParser<Long> newParser(HttpSession session, RequestMethod method) {
 		return super.newParser(session, method).setNeedVerify(false);  // TODO 这里关闭校验，方便新手快速测试，实际线上项目建议开启
 	}
 
